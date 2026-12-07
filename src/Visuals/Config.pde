@@ -27,13 +27,19 @@ static class Config {
   // Text
   static String DISCLAIMER_TEXT =
     "Everything you write here is private.\nNothing will be saved, recorded or seen by anyone.\n You are free to write whatever you want.";
+  static String DISCLAIMER_TEXT_IT =
+    "Tutto ciò che scrivi qui è privato. \nNiente verrà salvato, registrato o visto da nessuno.\n Sei libero di scrivere qualsiasi cosa tu voglia.";
    
   static String DISCLAIMER_TEXT2 = 
     "Start typing to begin...";
+  static String DISCLAIMER_TEXT2_IT = 
+    "Digita per iniziare...";
 
-  static String THANKS_TEXT     = "Thank you.";
+  static String THANKS_TEXT     = "Thank you";
+  static String THANKS_TEXT_IT     = "Grazie";
 
   static String INPUT_PLACEHOLDER = "Start typing...";
+  static String INPUT_PLACEHOLDER_IT = "Inizia a digitare...";
   
   static int maxCharPrompt = 1000;
 

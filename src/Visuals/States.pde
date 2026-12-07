@@ -61,7 +61,7 @@ class DisclaimerState extends BaseState {
     textFont(fontMain);
     textAlign(CENTER, CENTER);
     fill(Config.DISCLAIMER_TEXT_COLOR, alpha);
-    text(Config.DISCLAIMER_TEXT, width / 2.0, height / 2.0);
+    text(Config.DISCLAIMER_TEXT_IT, width / 2.0, height / 2.0);
 
     textFont(fontSmall);
     fill(
@@ -70,7 +70,7 @@ class DisclaimerState extends BaseState {
       blue(Config.DISCLAIMER_SUB_COLOR),
       subAlpha
       );
-    text(Config.DISCLAIMER_TEXT2, width / 2.0, height / 2.0 + Config.DISCLAIMER_SUB_OFFSET_Y);
+    text(Config.DISCLAIMER_TEXT2_IT, width / 2.0, height / 2.0 + Config.DISCLAIMER_SUB_OFFSET_Y);
   }
 
   void handleKey() {
@@ -105,7 +105,7 @@ class DisclaimerState extends BaseState {
 
     void render() {
       String display = inputHandler.getText().length() == 0
-        ? Config.INPUT_PLACEHOLDER
+        ? Config.INPUT_PLACEHOLDER_IT
         : inputHandler.getText();
 
       boolean isPlaceholder = inputHandler.getText().length() == 0;
@@ -264,6 +264,6 @@ class DisclaimerState extends BaseState {
       textFont(fontMain);
       textAlign(CENTER, CENTER);
       fill(255, alpha);
-      text(Config.THANKS_TEXT, width / 2.0, height / 2.0);
+      text(Config.THANKS_TEXT_IT, width / 2.0, height / 2.0);
     }
   }
