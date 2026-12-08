@@ -28,7 +28,7 @@ static class Config {
   static String DISCLAIMER_TEXT =
     "Everything you write here is private.\nNothing will be saved, recorded or seen by anyone.\n You are free to write whatever you want.";
   static String DISCLAIMER_TEXT_IT =
-"Ora questo spazio è solo tuo.\nCiò che scrivi non verrà conservato, \n osservato e ascoltato da nessun'altro.\nScrivi ciò che senti, le tue emozioni \n prenderanno nuova forma." ;  
+"Questo spazio è tuo.\nCiò che scrivi non verrà conservato, \n osservato e ascoltato da nessun'altro.\nScrivi ciò che senti." ;  
   static String DISCLAIMER_TEXT2 = 
     "Start typing to begin...";
   static String DISCLAIMER_TEXT2_IT = 

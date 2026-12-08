@@ -36,7 +36,8 @@
 
 // Application SETUP
   void setup() {
-    fullScreen(P2D, 1);
+    //fullScreen(P2D, 1);
+    size(1000,1000);
     pixelDensity(displayDensity());
     noCursor();
 

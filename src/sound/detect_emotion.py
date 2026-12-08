@@ -149,6 +149,9 @@ def analyze_emotions(text):
 def osc_text_handler(*args):
     """Handle an incoming `/text` OSC message: classify and forward it."""
     text = args[1]
+    # Processing sends the text as a UTF-8 blob (bytes) so accents survive on every OS
+    if isinstance(text, (bytes, bytearray)):
+        text = bytes(text).decode("utf-8", errors="replace")
     print(f"[Server] Received: '{text}'")
 
     if TRANSLATE_FROM_ITALIAN:

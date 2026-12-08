@@ -4,7 +4,9 @@
     // Sends the user text prompt to Python via OSC
     void sendTextToPython(String text) {
         OscMessage msg = new OscMessage("/text");
-        msg.add(text);
+        // Sent as a UTF-8 blob: oscP5 encodes strings with the platform's default
+        // charset (Windows-1252 on Windows), which breaks accented letters in Python.
+        msg.add(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         oscTextSender.send(msg, pythonLocation);
         println("[OSC] Message sent to python: " + text);
     }
