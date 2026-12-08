@@ -36,7 +36,8 @@ class EmotionSmoother:
     # Setup
     # ------------------------------------------------------------------
     def __init__(self, client, active_rate=2.0, idle_rate=0.1, idle_timeout=5.0,
-                 prompt_ws_url=None, prompt_interval=2.0, verbose_ws=False):
+                 prompt_ws_url=None, prompt_interval=2.0, verbose_ws=False,
+                 snap_on_input=False):
         """
         client: OSC client used to send smoothed values to Processing, or
                 None if this instance only sends prompts to Lightning.ai.
@@ -49,8 +50,14 @@ class EmotionSmoother:
         verbose_ws (bool): Log every [WS] connection/send event (noisy: a
                             retry line every 3s while disconnected, plus one
                             line per prompt send). Off by default.
+        snap_on_input (bool): If True, a new target is applied instantly
+                              (no ascent ramp); hold and descent still work
+                              as usual. Used for the audio instance: Magenta
+                              RT already blends styles smoothly, and a ramp
+                              would make the flush regenerate the OLD style.
         """
         self.client = client
+        self.snap_on_input = snap_on_input
         self.prompt_interval = prompt_interval
         self.verbose_ws = verbose_ws
         self.fps = 30               # Update rate
@@ -121,6 +128,21 @@ class EmotionSmoother:
                 if k not in self.current_values:
                     self.current_values[k] = 0.0
 
+            if self.snap_on_input:
+                for k in self.current_values:
+                    self.current_values[k] = self.target_values.get(k, 0.0)
+
+    def send_now(self, flush=False):
+        """Send the current prompts immediately (Lightning.ai instance only).
+
+        With flush=True the "__flush__" flag travels in the SAME message as
+        the new weights, so the server applies the weights first and then
+        flushes: the first regenerated chunk already has the new emotion.
+        """
+        with self.lock:
+            self._send_prompts(flush=flush)
+            self.last_prompt_time = time.time()
+
     def start(self):
         """Start the smoothing/send loop on a background thread."""
         threading.Thread(target=self.update_and_send, daemon=True).start()
@@ -143,12 +165,20 @@ class EmotionSmoother:
             self.is_idle = False
             return self.target_values, self.active_rate
 
-    def _send_prompts(self):
-        """Convert current emotion values to music prompts and send to Lightning.ai."""
+    def _send_prompts(self, flush=False):
+        """Convert current emotion values to music prompts and send to Lightning.ai.
+
+        Always called with self.lock held, so sends from the smoothing loop
+        and from send_now() (OSC thread) never overlap on the socket.
+        """
         if self.ws is None:
+            if flush:
+                print("[WS] Not connected to Lightning.ai: new prompt not sent.")
             return
 
         prompts = emotions_to_prompts(self.current_values)
+        if flush:
+            prompts["__flush__"] = True
 
         if prompts:
             try:

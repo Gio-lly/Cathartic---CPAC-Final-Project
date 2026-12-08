@@ -32,7 +32,10 @@ from translate_italian_prompt import translate_it_to_en
 # ----------------------------------------------------------------------------
 # Configuration
 # ----------------------------------------------------------------------------
-LIGHTNING_WS_URL = "wss://9002-01kp66x818nvqtvyvcf9bkr5ze.cloudspaces.litng.ai" #SUBSIDIZE WITH YOUR OWN INSTANCE URL
+# Copy the "PROMPT WS" line printed by the tunnel cell of inference_v5.ipynb
+# (it also ends up in ~/cathartic_prompt_ws_url.txt on Lightning). Note the
+# /ws/prompt path: since v5 everything goes through one tunnel.
+LIGHTNING_WS_URL = "wss://cant-limit-inherited-gpl.trycloudflare.com/ws/prompt"
 
 OSC_IP = "127.0.0.1"
 OSC_SEND_PORT = 9000   # Smoothed emotion values -> Processing (visuals)
@@ -48,6 +51,13 @@ TRANSLATE_FROM_ITALIAN = True
 # (noisy: a retry line every 3s while disconnected, plus one line per
 # prompt send). Off by default to keep the console clean.
 VERBOSE_WS_LOGS = False
+
+# True: the audio jumps to the new emotion as soon as a text arrives (then
+# holds and fades like the visuals). False: the audio also rises over
+# ASCENT_DURATION_S. With False, the flush on new text regenerates music
+# that still has (almost) the OLD emotion, and the new one only fades in
+# over 20 s: this was the main cause of the "music changes too late" issue.
+AUDIO_SNAP_ON_NEW_TEXT = True
 
 # One full emotion pulse plays out as three phases, back to back:
 #   ascent (rises to the target) -> hold (sits idle at the peak) -> descent
@@ -81,6 +91,13 @@ emotion_classifier = pipeline(
 )
 print("Model loaded.")
 
+# Warm-up: the translator is loaded lazily and the first classifier call is
+# slow, so without this the FIRST visitor prompt pays several extra seconds.
+if TRANSLATE_FROM_ITALIAN:
+    translate_it_to_en("Ciao, come stai?")
+emotion_classifier("Hello, how are you?")
+print("Warm-up done.")
+
 # ----------------------------------------------------------------------------
 # Output destinations
 #
@@ -111,7 +128,8 @@ smoother_lightning = EmotionSmoother(
     idle_timeout=IDLE_TIMEOUT,
     prompt_ws_url=LIGHTNING_WS_URL,
     prompt_interval= 1.5,  # Just under Magenta's 2s chunk length, so each new chunk can start with a fresh prompt
-    verbose_ws=VERBOSE_WS_LOGS
+    verbose_ws=VERBOSE_WS_LOGS,
+    snap_on_input=AUDIO_SNAP_ON_NEW_TEXT
 )
 smoother_lightning.start()
 
@@ -141,14 +159,13 @@ def osc_text_handler(*args):
     smoother.set_target(new_emotions)
     smoother_lightning.set_target(new_emotions)
 
-    # Tell Lightning.ai to flush/refresh immediately on new input, instead
-    # of waiting for the next periodic prompt_interval send.
-    if smoother_lightning.ws:
-        try:
-            smoother_lightning.ws.send(json.dumps({"__flush__": True}))
-            print("[FLUSH] Signal sent to Lightning.")
-        except Exception as e:
-            print(f"[FLUSH] Failed to send flush signal: {e}")
+    # Send the new weights AND the flush in one message, right now: the
+    # server applies the weights first, then drops the queued audio, so the
+    # first regenerated chunk already has the new emotion. (Before, the
+    # flush was sent alone, before the new weights: the regenerated chunk
+    # still had the old style.)
+    smoother_lightning.send_now(flush=True)
+    print("[FLUSH] New prompt + flush sent to Lightning.")
 
     top = sorted(new_emotions.items(), key=lambda x: x[1], reverse=True)[:2]
     if TRANSLATE_FROM_ITALIAN:
