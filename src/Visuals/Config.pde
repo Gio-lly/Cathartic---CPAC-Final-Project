@@ -3,7 +3,7 @@
 
 static class Config {
 
-  static boolean DEV_MODE = true;
+  static boolean DEV_MODE = false;
   static boolean USE_FILE_AUDIO = false; // true = prerecorded audio file, false = live or virtual audio input
 
   // Finite-State Machine

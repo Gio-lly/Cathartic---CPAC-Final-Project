@@ -36,8 +36,8 @@
 
 // Application SETUP
   void setup() {
-    //fullScreen(P2D, 1);
-    size(1000,1000);
+    fullScreen(P2D, 1);
+    //size(1000,1000);
     pixelDensity(displayDensity());
     noCursor();
 
@@ -106,10 +106,41 @@
 
 // Keyboard events
   void keyPressed() {
+    // Installation mode: ESC must not close the sketch
+    if (!Config.DEV_MODE) {
+      // Secret operator shortcut to quit: Ctrl + Shift + Q
+      if (keyEvent != null && keyEvent.isControlDown() && keyEvent.isShiftDown() && keyCode == 'Q') {
+        operatorExit = true;
+        exit();
+        return;
+      }
+      if (key == ESC) {
+        key = 0;   // swallow ESC so Processing does not quit
+        return;
+      }
+      // Ignore any other shortcut involving Ctrl / Cmd (Alt stays allowed: needed for @, #, [ ... on IT keyboards)
+      if (keyEvent != null && (keyEvent.isControlDown() || keyEvent.isMetaDown())) {
+        return;
+      }
+    }
+
     if (Config.DEV_MODE) {
       dev.handleKey();
     }
     sm.handleKey();
+  }
+
+// Exit protection
+  // In installation mode every exit request (Cmd+Q, window close, ESC, ...)
+  // is ignored unless it comes from the secret operator shortcut.
+  boolean operatorExit = false;
+
+  void exit() {
+    if (!Config.DEV_MODE && !operatorExit) {
+      println("[Installation] Exit request ignored (use Ctrl+Shift+Q)");
+      return;
+    }
+    super.exit();
   }
   
   void keyReleased() {
